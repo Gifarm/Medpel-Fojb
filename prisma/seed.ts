@@ -198,7 +198,10 @@ async function main() {
 
     for (const data of articlesData) {
       await prisma.article.upsert({
-        where: { slug: data.slug },
+        where: {
+          slug: data.slug,
+        },
+
         update: {
           title: data.title,
           excerpt: data.excerpt,
@@ -206,8 +209,22 @@ async function main() {
           status: data.status as any,
           views: data.views,
           categoryId: data.categoryId,
-          tags: { set: data.tagSlugs.map((slug) => ({ slug })) },
+
+          // Hapus relasi tag lama
+          articleTags: {
+            deleteMany: {},
+
+            // Buat ulang relasi tag
+            create: data.tagSlugs.map((slug) => ({
+              tag: {
+                connect: {
+                  slug: slug,
+                },
+              },
+            })),
+          },
         },
+
         create: {
           title: data.title,
           slug: data.slug,
@@ -217,7 +234,17 @@ async function main() {
           views: data.views,
           authorId: jurnalisUser.id,
           categoryId: data.categoryId,
-          tags: { connect: data.tagSlugs.map((slug) => ({ slug })) },
+
+          // Relasi ke ArticleTag
+          articleTags: {
+            create: data.tagSlugs.map((slug) => ({
+              tag: {
+                connect: {
+                  slug: slug,
+                },
+              },
+            })),
+          },
         },
       });
     }

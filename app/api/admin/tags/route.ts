@@ -8,7 +8,9 @@ export async function GET() {
     const tags = await prisma.tag.findMany({
       include: {
         _count: {
-          select: { articles: true },
+          select: {
+            articleTags: true,
+          },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -18,19 +20,22 @@ export async function GET() {
       id: t.id,
       name: t.name,
       slug: t.slug,
-      count: t._count.articles,
+      count: t._count.articleTags,
     }));
 
-    return NextResponse.json({ success: true, data: formatted });
+    return NextResponse.json({
+      success: true,
+      data: formatted,
+    });
   } catch (error) {
     console.error("GET Tags Error:", error);
+
     return NextResponse.json(
       { error: "Gagal mengambil data tag" },
       { status: 500 },
     );
   }
 }
-
 // POST: Tambah tag baru
 export async function POST(request: Request) {
   try {
