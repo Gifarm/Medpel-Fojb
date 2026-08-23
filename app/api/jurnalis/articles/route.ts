@@ -18,8 +18,21 @@ export async function GET(request: NextRequest) {
       const article = await prisma.article.findUnique({
         where: { id, authorId: userId },
         include: {
-          category: { select: { id: true, name: true } },
-          tags: { select: { name: true } },
+          category: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          articleTags: {
+            include: {
+              tag: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
         },
       });
 
@@ -38,7 +51,7 @@ export async function GET(request: NextRequest) {
           content: article.content,
           categoryId: article.categoryId,
           categoryName: article.category.name,
-          tags: article.tags.map((t) => t.name),
+          tags: article.articleTags.map((item) => item.tag.name),
           coverImage: article.coverImage,
           status: article.status,
         },
@@ -65,12 +78,9 @@ export async function GET(request: NextRequest) {
       if (statusMap[status]) where.status = statusMap[status];
     }
 
-    // PERBAIKAN: Hapus mode: "insensitive" untuk MySQL
     if (search && search.trim() !== "") {
       where.title = {
         contains: search.trim(),
-        // Hapus baris berikut untuk MySQL:
-        // mode: "insensitive"
       };
     }
 
@@ -92,7 +102,6 @@ export async function GET(request: NextRequest) {
       prisma.article.count({ where }),
     ]);
 
-    // PERBAIKAN: Mapping status yang benar
     const statusMapOutput: Record<string, string> = {
       DRAFT: "Draft",
       PENDING_REVIEW: "Review",
@@ -178,14 +187,6 @@ export async function POST(request: NextRequest) {
       "-" +
       Date.now().toString(36);
 
-    const tagOperations = (tagNames || []).map((name: string) => {
-      const tagSlug = name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-      return { where: { slug: tagSlug }, create: { name, slug: tagSlug } };
-    });
-
     const article = await prisma.article.create({
       data: {
         title,
@@ -196,11 +197,26 @@ export async function POST(request: NextRequest) {
           content.replace(/<[^>]*>/g, "").substring(0, 150) +
             (content.length > 150 ? "..." : ""),
         coverImage: coverImage || null,
-        status:
-          status === "DRAFT" || status === "DRAFT" ? "DRAFT" : "PENDING_REVIEW",
+        status: status === "DRAFT" ? "DRAFT" : "PENDING_REVIEW",
         authorId: userId,
         categoryId,
-        tags: { connectOrCreate: tagOperations },
+        // PERBAIKAN: Gunakan articleTags untuk relasi many-to-many eksplisit
+        articleTags: {
+          create: (tagNames || []).map((name: string) => {
+            const tagSlug = name
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/(^-|-$)/g, "");
+            return {
+              tag: {
+                connectOrCreate: {
+                  where: { slug: tagSlug },
+                  create: { name, slug: tagSlug },
+                },
+              },
+            };
+          }),
+        },
       },
     });
 
@@ -269,14 +285,6 @@ export async function PUT(request: NextRequest) {
       "-" +
       Date.now().toString(36);
 
-    const tagOperations = (tagNames || []).map((name: string) => {
-      const tagSlug = name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-      return { where: { slug: tagSlug }, create: { name, slug: tagSlug } };
-    });
-
     const updatedArticle = await prisma.article.update({
       where: { id },
       data: {
@@ -288,14 +296,30 @@ export async function PUT(request: NextRequest) {
           content.replace(/<[^>]*>/g, "").substring(0, 150) +
             (content.length > 150 ? "..." : ""),
         coverImage: coverImage || null,
-        // Jika sedang edit, pertahankan statusnya kecuali user secara eksplisit mengubahnya
         status: status
-          ? status === "DRAFT" || status === "DRAFT"
+          ? status === "DRAFT"
             ? "DRAFT"
             : "PENDING_REVIEW"
           : existingArticle.status,
         categoryId,
-        tags: { set: [], connectOrCreate: tagOperations }, // Reset tags lama, hubungkan yang baru
+        // PERBAIKAN: Reset tag lama dan hubungkan yang baru menggunakan articleTags
+        articleTags: {
+          deleteMany: {},
+          create: (tagNames || []).map((name: string) => {
+            const tagSlug = name
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/(^-|-$)/g, "");
+            return {
+              tag: {
+                connectOrCreate: {
+                  where: { slug: tagSlug },
+                  create: { name, slug: tagSlug },
+                },
+              },
+            };
+          }),
+        },
       },
     });
 
