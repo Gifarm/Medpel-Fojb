@@ -1,22 +1,19 @@
-// lib/prisma.ts
-import { PrismaClient } from "@prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import "dotenv/config";
 
-// Gunakan Environment Variables agar fleksibel untuk local dan Vercel
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaClient } from "@prisma/client";
+
 const adapter = new PrismaMariaDb({
-  host: process.env.DATABASE_HOST || "127.0.0.1",
+  host: process.env.DATABASE_HOST!,
   port: parseInt(process.env.DATABASE_PORT || "3306", 10),
-  user: process.env.DATABASE_USER || "root",
-  password: process.env.DATABASE_PASSWORD || "",
-  database: process.env.DATABASE_NAME || "medpel_db",
+  user: process.env.DATABASE_USER!,
+  password: process.env.DATABASE_PASSWORD!,
+  database: process.env.DATABASE_NAME!,
   connectionLimit: 5,
-  ssl: {
-    rejectUnauthorized: false, // atau sesuai certificate Aiven
-  },
 });
 
-const globalForPrisma = globalThis as {
-  prisma?: PrismaClient;
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
 };
 
 export const prisma =
