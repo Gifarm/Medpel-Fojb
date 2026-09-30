@@ -52,7 +52,7 @@ export async function GET(request: Request) {
     });
 
     // Map data database ke format yang diharapkan frontend
-    const formattedUsers = users.map((user) => {
+    const formattedUsers = users.map((user: any) => {
       let displayStatus = "Active";
       if (user.isSuspended) displayStatus = "Suspended";
       else if (!user.isVerified) displayStatus = "Pending";
