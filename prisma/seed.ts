@@ -348,7 +348,7 @@ async function main() {
   });
 
   if (unverifiedUsers.length > 0) {
-    const otpData = unverifiedUsers.map((user) => ({
+    const otpData = unverifiedUsers.map((user: any) => ({
       email: user.email,
       code: Math.floor(100000 + Math.random() * 900000).toString(),
       expiresAt: new Date(Date.now() + 5 * 60 * 1000),
