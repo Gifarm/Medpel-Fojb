@@ -14,8 +14,8 @@ export async function GET(request: Request) {
 
     if (search && search.trim() !== "") {
       where.OR = [
-        { name: { contains: search.trim() } },
-        { email: { contains: search.trim() } },
+        { name: { contains: search.trim(), mode: "insensitive" } },
+        { email: { contains: search.trim(), mode: "insensitive" } },
       ];
     }
 

@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 // --- ENUMS (Ditaruh di atas agar aman dari error parsing) ---
@@ -81,7 +81,7 @@ model Article {
   slug        String        @unique
   excerpt     String?
   content     String
-  coverImage  String?       @db.LongText
+  coverImage  String?       @db.Text
   status      ArticleStatus @default(DRAFT)
   views       Int           @default(0)
   

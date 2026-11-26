@@ -81,6 +81,7 @@ export async function GET(request: NextRequest) {
     if (search && search.trim() !== "") {
       where.title = {
         contains: search.trim(),
+        mode: "insensitive",
       };
     }
 

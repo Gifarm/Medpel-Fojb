@@ -14,11 +14,15 @@ export async function GET(request: NextRequest) {
 
     const where: any = {};
 
-    // PERBAIKAN 1: Hapus mode: "insensitive" untuk MySQL
+    // PostgreSQL bersifat case-sensitive, jadi pencarian harus eksplisit insensitive
     if (search && search.trim() !== "") {
       where.OR = [
-        { title: { contains: search.trim() } },
-        { author: { name: { contains: search.trim() } } },
+        { title: { contains: search.trim(), mode: "insensitive" } },
+        {
+          author: {
+            name: { contains: search.trim(), mode: "insensitive" },
+          },
+        },
       ];
     }
 
